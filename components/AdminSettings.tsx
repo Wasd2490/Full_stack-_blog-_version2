@@ -19,10 +19,10 @@ export function AdminSettings({
 
   function save() {
     start(async () => {
-      await updateSettingAction('comment.review', review ? 'on' : 'off')
-      await updateSettingAction('site.notice', notice)
-      setMsg('已保存')
-      router.refresh()
+      const r1 = await updateSettingAction('comment.review', review ? 'on' : 'off')
+      const r2 = await updateSettingAction('site.notice', notice)
+      setMsg(r1.ok && r2.ok ? '已保存' : '保存失败，请刷新后重试')
+      if (r1.ok && r2.ok) router.refresh()
       setTimeout(() => setMsg(''), 2000)
     })
   }

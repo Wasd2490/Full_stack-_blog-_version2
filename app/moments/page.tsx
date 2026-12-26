@@ -28,13 +28,13 @@ export default async function MomentsPage() {
   ])
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40, maxWidth: 780 }}>
-      <h1 className="section-title">动态</h1>
+    <div className="container-site page" style={{ maxWidth: 780 }}>
+      <h1 className="page-title">动态</h1>
 
       {/* 相册板块 */}
       {albums.length > 0 && (
         <section style={{ marginBottom: 28 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>📷 相册</h2>
+          <h2 className="section-title" style={{ fontSize: 15 }}>相册</h2>
           <div style={{ display: 'grid', gap: 14 }}>
             {albums.map((a) => (
               <div key={a.id} className="card" style={{ padding: 16 }}>
@@ -66,7 +66,7 @@ export default async function MomentsPage() {
       )}
 
       {/* 说说动态 */}
-      <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>💬 说说</h2>
+      <h2 className="section-title" style={{ fontSize: 15 }}>说说</h2>
 
       {moments.length === 0 && (
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>
@@ -101,7 +101,7 @@ export default async function MomentsPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: 8 }}>
                   {media.map((src, i) =>
                     /\.(mp4|webm|ogg)$/i.test(src) ? (
-                      <video key={i} src={src} controls style={{ width: '100%', borderRadius: 8 }} />
+                      <video key={i} src={src} controls preload="metadata" playsInline style={{ width: '100%', borderRadius: 8 }} />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img

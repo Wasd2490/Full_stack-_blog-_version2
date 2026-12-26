@@ -1,11 +1,11 @@
 // 博客 V2 Service Worker
 // 策略：静态资源走缓存优先；HTML 页面与 API 走网络优先（保证内容实时）
-// v3：V2.5 视觉改版，旧缓存的 CSS/JS 必须失效
-const CACHE = 'blog-v2-static-v3'
+// v4：上传文件改走 /api/files，视频必须走网络分段加载，旧版本缓存要失效
+const CACHE = 'blog-v2-static-v4'
 const STATIC_ASSETS = ['/', '/manifest.json', '/offline.html']
 
 // 视频/音乐体积大（单个 40MB），绝不能进缓存，否则瞬间撑爆 Cache Storage 配额
-const NEVER_CACHE = /^\/(videos|music|uploads)\//
+const NEVER_CACHE = /^\/(videos|music|uploads|api\/files)\//
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -1,6 +1,6 @@
 # 博客 V2 · Next.js 全栈版
 
-> **当前版本**：`2.5.3`（2026-10-31）
+> **当前版本**：`2.6.5`（2026-12-25）
 > **更新日志**：见 [CHANGELOG.md](./CHANGELOG.md)
 > **启动方式**：见 [STARTUP.md](./STARTUP.md)（双击 `start.bat` 即可）
 
@@ -15,6 +15,12 @@ V2:  Next.js 16 (App Router) + PostgreSQL + Prisma + SSR/SSG/ISR
 
 | 版本 | 日期 | 要点 |
 |---|---|---|
+| `2.6.5` | 2026-12-25 | 修复文章外链图片不显示：CSDN 图床 Referer 防盗链导致 403，图片渲染加 `referrerPolicy="no-referrer"` |
+| `2.6.4` | 2026-12-17 | 修复解压包一键启动失败：启动脚本改用 `npm ci` + 本地 next.cmd（不再让 npx 拉新版导致 SWC 损坏）；新增 `.env` 自动生成 |
+| `2.6.3` | 2026-12-17 | 修复动态视频加载：Range 改为流式按需读取、视频不走 SW 缓存、加载属性优化 |
+| `2.6.2` | 2026-12-17 | 修复头像上传后图片不显示：新增上传文件读取接口并兼容历史 `/uploads/*` 地址 |
+| `2.6.1` | 2026-12-17 | 修复 GitHub 登录：回调地址改为 `/api/auth/github/callback`、未配置时显示友好提示、加入 state 防 CSRF、登录页展示 OAuth 错误原因 |
+| `2.6.0` | 2026-12-17 | Bug 修复（搜索 XSS、畸形参数 500、设置缓存、评论计数、专栏状态机、播放器竞态等）+ UI 专业化改版（深色优先设计系统、统一组件、去 emoji 化、主题切换） |
 | `2.5.3` | 2026-10-31 | 音乐播放器 UI 重做：横排四圆钮（白⏮ / 粉▶ / 白⏭ / 白☰）、SVG 图标；修复自动连播闭包 bug |
 | `2.5.2` | 2026-10-31 | 全站站名统一为 characteristic·博客、站描述「在星空下持续写作」（含页头/页脚/RSS/SEO/PWA），账号昵称保持不变 |
 | `2.5.1` | 2026-10-31 | 首页 Hero 文案改为 characteristic·博客 / 打字机「全栈·单片机·机器视觉」/ 副标题「在星空下持续写作」（与站名解耦） |
@@ -165,7 +171,15 @@ npm run build && npm start
 | `SESSION_SECRET` | ✅ | 会话签名密钥，生产务必更换（≥32 位） |
 | `NEXT_PUBLIC_SITE_URL` | ✅ | 站点地址，决定 canonical / sitemap / RSS 的 URL |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | OAuth | GitHub 应用凭证 |
-| `GITHUB_CALLBACK` | OAuth | **回调地址必须走环境变量**，本地与生产分开配置 |
+| `GITHUB_CALLBACK` | OAuth | **回调地址必须走环境变量**，本地与生产分开配置；路径必须是 `/api/auth/github/callback`，且端口/域名要与实际访问地址完全一致 |
+
+### GitHub 登录配置
+
+1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App
+2. Homepage URL 填站点地址（本地预览如 `http://localhost:3006`）
+3. Authorization callback URL 填 `http://localhost:3006/api/auth/github/callback`（**必须是这个路径**，端口随实际访问地址调整）
+4. 把生成的 Client ID / Client Secret 填进 `.env`，重启服务即可
+5. 未配置或配置有误时，登录页会显示明确提示，不再抛出 500 JSON；邮箱注册/登录不受影响
 | `SITE_NAME` / `SITE_DESCRIPTION` / `AUTHOR_NAME` | 可选 | 站点元信息 |
 
 ## 七、部署

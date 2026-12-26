@@ -66,12 +66,16 @@ C:\Users\18886\Doubao\chats\2026-10-21\new-chat\my_blog_V2\start.bat
 ```bash
 cd C:\Users\18886\Doubao\chats\2026-10-21\new-chat\my_blog_V2
 
-npx next start -p 3005      # 已有构建产物时，1 秒就绪
-npx next dev -p 3005        # 开发模式
+node_modules\.bin\next.cmd start -p 3005   # 已有构建产物时，1 秒就绪
+node_modules\.bin\next.cmd dev -p 3005     # 开发模式
 ```
 
+> ⚠️ **不要用 `npx next ...`！** 缺 `node_modules` 时 npx 会绕过 package-lock 联网拉最新版
+> （如 16.5.3），其 SWC 二进制可能下载不完整，报 `not a valid Win32 application`。
+> 一律走本地 `node_modules\.bin\next.cmd`，或双击 `start.bat` / `dev.bat`（脚本已内置依赖检查与锁定安装）。
+
 > ⚠️ 需要构建/重新构建时，**Windows 上必须加 `--webpack`**：
-> `npx next build --webpack`
+> `node_modules\.bin\next.cmd build --webpack`
 > Next.js 16 默认的 Turbopack 在本机会卡死（编译阶段无输出，10 分钟以上不动）。
 
 ---
@@ -110,6 +114,8 @@ npx next start -p 3005
 | 改了代码但页面没变化 | 用的是生产模式（`start.bat`） | 生产模式读的是构建产物，改用 `dev.bat`，或重新 `npx next build --webpack` |
 | 构建卡住十分钟没动静 | Turbopack 老毛病 | 一定加 `--webpack` |
 | `npm install` 后报 Prisma 找不到 | 没生成客户端 | 跑 `npx prisma generate` |
+| `Failed to load SWC binary ... not a valid Win32 application` | 用了 `npx next`，在缺依赖目录拉到最新版且 SWC 下载不完整 | 双击 `start.bat`（自动 `npm ci` 装锁定版本）；或手动 `npm ci` 后用 `node_modules\.bin\next.cmd` |
+| 新解压的包双击 `start.bat` 报缺 `.env` / 连不上库 | 打包包按安全规则不含 `.env` | 脚本现在自动从 `.env.example` 生成；如需改库地址用 `node scripts/init-env.mjs --db <url>`，已有 `.env` 不会被覆盖 |
 | 忘了管理员密码 | — | 见 README「首次进入后台」一节，或直接改库 |
 
 ---

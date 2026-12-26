@@ -32,7 +32,7 @@ export function UserSettingsForm({ user }: { user: User }) {
       const json = await res.json()
       if (json.ok) {
         setForm({ ...form, avatar: json.url })
-        setMsg('头像上传成功')
+        setMsg('头像已上传，请点击「保存修改」生效')
       } else {
         setMsg(json.msg || '上传失败')
       }
@@ -74,7 +74,7 @@ export function UserSettingsForm({ user }: { user: User }) {
         />
         <div>
           <button className="btn" onClick={() => fileRef.current?.click()}>
-            📷 更换头像
+            更换头像
           </button>
           <input
             ref={fileRef}

@@ -174,12 +174,12 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
   }
 
   return (
-    <div className="container-site" style={{ paddingTop: 20, paddingBottom: 40 }}>
+    <div className="container-site page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <ViewCounter postId={post.id} />
 
       {/* 面包屑 */}
-      <nav style={{ fontSize: 13, marginBottom: 12 }} className="muted">
+      <nav style={{ fontSize: 13, marginBottom: 18 }} className="muted">
         <Link href="/">首页</Link> / <Link href="/blog">文章</Link>
         {post.category && (
           <>
@@ -189,14 +189,14 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         )}
       </nav>
 
-      <div style={{ display: 'grid', gridTemplateColumns: toc.length > 1 ? 'minmax(0,1fr) 210px' : 'minmax(0,1fr)', gap: 20, alignItems: 'start' }} className="post-grid">
+      <div className={toc.length > 1 ? 'post-grid' : ''} style={{ gridTemplateColumns: toc.length > 1 ? undefined : 'minmax(0,1fr)' }}>
         <article className="card" style={{ padding: '28px 30px' }}>
-          <h1 style={{ fontSize: 27, fontWeight: 800, lineHeight: 1.35, marginBottom: 10 }}>{post.title}</h1>
+          <h1 className="article-title">{post.title}</h1>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 13.5, paddingBottom: 14, borderBottom: '1px solid var(--border)' }} className="muted">
+          <div className="article-header">
             <span>{post.author?.nick ?? '匿名'}</span>
             <span>{formatDate(post.publishedAt)}</span>
-            <span>👁 {post.viewCount} 阅读</span>
+            <span>{post.viewCount} 阅读</span>
             <span>约 {readingTime(post.wordCount)} 分钟</span>
             {post.category && (
               <Link href={`/category/${post.category.slug}`} className="tag-chip">
@@ -282,9 +282,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         </section>
       )}
 
-      <CommentSection postId={post.id} comments={roots} />
-
-      <style>{`@media(max-width:1000px){.post-grid{grid-template-columns:1fr !important;}}`}</style>
+      <CommentSection postId={post.id} comments={roots} total={post.commentCount} />
     </div>
   )
 }

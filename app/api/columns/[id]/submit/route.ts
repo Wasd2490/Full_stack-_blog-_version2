@@ -25,6 +25,13 @@ export async function POST(
   if (column.ownerId !== user.id) {
     return NextResponse.json({ ok: false, msg: '只能操作自己的专栏' }, { status: 403 })
   }
+  // 状态机：只有草稿能申请发布，否则已发布的专栏会被重复提交打回待审、从前台消失
+  if (column.status !== 'DRAFT') {
+    return NextResponse.json(
+      { ok: false, msg: column.status === 'PENDING' ? '已提交审核，请等待处理' : '该专栏已发布' },
+      { status: 409 }
+    )
+  }
 
   // 提交审核
   await prisma.column.update({

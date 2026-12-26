@@ -125,8 +125,7 @@ function CommentItem({ node, postId, me }: { node: CommentNode; postId: number; 
           <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 13 }}>
             {node.depth < 2 && (
               <button
-                className="muted"
-                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                className="comment-action"
                 onClick={() => {
                   if (!me) {
                     router.push('/login')
@@ -140,8 +139,7 @@ function CommentItem({ node, postId, me }: { node: CommentNode; postId: number; 
             )}
             {canDelete && (
               <button
-                className="muted"
-                style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                className="comment-action"
                 onClick={remove}
               >
                 删除
@@ -172,7 +170,7 @@ function CommentItem({ node, postId, me }: { node: CommentNode; postId: number; 
   )
 }
 
-export function CommentSection({ postId, comments }: { postId: number; comments: CommentNode[] }) {
+export function CommentSection({ postId, comments, total }: { postId: number; comments: CommentNode[]; total?: number }) {
   const [me, setMe] = useState<Me>(null)
   const [checked, setChecked] = useState(false)
 
@@ -186,7 +184,7 @@ export function CommentSection({ postId, comments }: { postId: number; comments:
 
   return (
     <section id="comments" className="card" style={{ padding: 20, marginTop: 20 }}>
-      <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>评论 · {comments.length}</h2>
+      <h2 style={{ fontSize: 17, fontWeight: 650, marginBottom: 4, color: 'var(--text-strong)' }}>评论 · {total ?? comments.length}</h2>
 
       {me ? (
         <CommentForm postId={postId} placeholder="写下你的评论，支持 @提及" />

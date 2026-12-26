@@ -5,30 +5,19 @@ import { BlogSidebar } from '@/components/BlogSidebar'
 import { getSetting, SETTINGS } from '@/lib/db'
 import { TypeWriter } from '@/components/TypeWriter'
 import { HeroCanvas } from '@/components/HeroCanvas'
+import { formatDate } from '@/lib/utils'
 
 export const revalidate = 60
 
 const SITE_NAME = process.env.SITE_NAME || 'characteristic·博客'
-const SITE_DESC = process.env.SITE_DESCRIPTION || '在星空下持续写作'
 
-/**
- * 首页 Hero 专用文案。与站名/站描述解耦——
- * 页头、页脚、SEO metadata 仍用 SITE_NAME / SITE_DESC，只改首屏这三行。
- */
+/** 首屏文案与站名解耦，便于单独调整 */
 const HERO_TITLE = 'characteristic·博客'
 const HERO_SUBTITLE = '在星空下持续写作'
-const HERO_TYPED = [
-  'characteristic·全栈',
-  'characteristic·单片机',
-  'characteristic·机器视觉',
-]
+const HERO_TYPED = ['全栈开发', '单片机与嵌入式', '机器视觉']
 
 const PAGE_SIZE = 8
 
-/**
- * 刻意不接 searchParams：一旦读取查询参数，首页就会退化为动态渲染，
- * 失去 SSG + ISR。首页只展示最新若干篇，翻页交给 /blog。
- */
 export default async function HomePage() {
   const [posts, pinned, total, moments, notice, hotPosts, totalViews, totalComments, totalTags] = await Promise.all([
     prisma.post.findMany({
@@ -69,137 +58,127 @@ export default async function HomePage() {
     prisma.tag.count(),
   ])
 
-  const shape = (p: any) => ({
-    ...p,
-    tags: p.tags?.map((t: any) => t.tag) ?? [],
-  })
+  const shape = (p: (typeof posts)[number]) => ({ ...p, tags: p.tags.map((t) => t.tag) })
 
   const stats = [
-    { label: '文章', value: total, icon: '📝' },
-    { label: '阅读', value: totalViews._sum.viewCount || 0, icon: '👁' },
-    { label: '评论', value: totalComments, icon: '💬' },
-    { label: '标签', value: totalTags, icon: '🏷' },
+    { label: '文章', value: total },
+    { label: '阅读', value: totalViews._sum.viewCount || 0 },
+    { label: '评论', value: totalComments },
+    { label: '标签', value: totalTags },
   ]
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      {/* 整屏 Hero 视频画布 */}
-      <section className="hero-fullscreen">
+    <>
+      <section className="hero">
         <HeroCanvas />
-        <div className="hero-content" style={{ color: 'white' }}>
-          <h1 style={{ fontSize: 48, fontWeight: 900, marginBottom: 16, background: 'linear-gradient(135deg, #fbcfe8, #f472b6, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', textShadow: 'none' }}>
-            {HERO_TITLE}
+        <div className="hero-inner">
+          <span className="hero-eyebrow">{SITE_NAME}</span>
+          <h1 className="hero-title">
+            <span className="hero-accent">{HERO_TITLE}</span>
           </h1>
-          <p style={{ fontSize: 24, marginBottom: 12, opacity: 1, color: '#fbcfe8', minHeight: 36, fontWeight: 600 }}>
-            <TypeWriter words={HERO_TYPED} />
-          </p>
-          <p style={{ fontSize: 16, marginBottom: 24, opacity: 0.85, color: 'white' }}>
-            {HERO_SUBTITLE}
-          </p>
+          <p className="hero-typed"><TypeWriter words={HERO_TYPED} /></p>
+          <p className="hero-subtitle">{HERO_SUBTITLE}</p>
 
-          {/* 站点统计 */}
-          <div style={{ display: 'flex', gap: 28, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 28 }}>
+          <div className="hero-stats">
             {stats.map((s) => (
-              <div key={s.label} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 22, fontWeight: 800, color: 'white', lineHeight: 1.2 }}>{s.value}</div>
-                <div style={{ fontSize: 12.5, color: '#fbcfe8', marginTop: 2 }}>{s.icon} {s.label}</div>
+              <div key={s.label} className="hero-stat">
+                <div className="value">{s.value.toLocaleString('zh-CN')}</div>
+                <div className="label">{s.label}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Link href="/blog" className="btn btn-primary">浏览全部文章 · {total}</Link>
-            <Link href="/archive" className="btn" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(10px)', color: 'white', border: '1px solid rgba(255,255,255,0.3)' }}>归档时间线</Link>
-            <a href="/feed.xml" className="btn" style={{ background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(10px)', color: 'white', border: '1px solid rgba(255,255,255,0.3)' }}>订阅 RSS</a>
+          <div className="hero-actions">
+            <Link href="/blog" className="btn btn-primary">浏览全部文章</Link>
+            <Link href="/archive" className="btn btn-ghost">归档时间线</Link>
+            <a href="/feed.xml" className="btn btn-ghost">订阅 RSS</a>
           </div>
-          {notice && (
-            <p style={{ marginTop: 24, fontSize: 14, color: 'white', background: 'rgba(0,0,0,0.3)', padding: '10px 20px', borderRadius: 999, backdropFilter: 'blur(10px)' }}>
-              📢 {notice}
-            </p>
-          )}
-          <div style={{ position: 'absolute', bottom: 32, left: '50%', transform: 'translateX(-50%)', animation: 'bounce 2s infinite' }}>
-            <span style={{ fontSize: 24, opacity: 0.7, color: 'white' }}>↓</span>
-          </div>
+
+          {notice && <p className="hero-notice">公告 · {notice}</p>}
+          <div className="hero-scroll" aria-hidden>向下浏览</div>
         </div>
       </section>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 20, alignItems: 'start' }} className="home-grid">
-        <div style={{ display: 'grid', gap: 14 }}>
-          {pinned.length > 0 && (
-            <>
-              <h2 className="section-title">📌 置顶推荐</h2>
-              {pinned.map((p) => (
-                <PostCard key={p.id} post={{ ...shape(p), pinned: true }} />
-              ))}
-            </>
-          )}
+      <div className="container-site page">
+        <div className="grid-two">
+          <div className="stack-lg">
+            {pinned.length > 0 && (
+              <section>
+                <div className="section-head">
+                  <h2 className="section-title">置顶推荐</h2>
+                </div>
+                <div className="stack">
+                  {pinned.map((p, i) => <PostCard key={p.id} post={{ ...shape(p), pinned: true }} index={i} />)}
+                </div>
+              </section>
+            )}
 
-          <h2 className="section-title" style={{ marginTop: pinned.length ? 8 : 0 }}>✨ 最新文章</h2>
-          {posts.length === 0 ? (
-            <div className="card" style={{ padding: 40, textAlign: 'center' }}>
-              <p className="muted">还没有发布文章，去后台写第一篇吧。</p>
-              <Link href="/admin/posts/new" className="btn btn-primary" style={{ marginTop: 12 }}>写文章</Link>
-            </div>
-          ) : (
-            posts.map((p) => <PostCard key={p.id} post={shape(p)} />)
-          )}
-
-          {total > posts.length && (
-            <div style={{ textAlign: 'center', marginTop: 8 }}>
-              <Link href="/blog" className="btn">查看更多 →</Link>
-            </div>
-          )}
-
-          {moments.length > 0 && (
-            <section style={{ marginTop: 24 }}>
-              <h2 className="section-title">💭 最近动态</h2>
-              <div className="card" style={{ padding: 16, display: 'grid', gap: 12 }}>
-                {moments.map((m) => (
-                  <div key={m.id} style={{ fontSize: 14, padding: '8px 0', borderBottom: '1px dashed var(--border)' }}>
-                    <p style={{ margin: 0 }}>{m.content}</p>
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      {m.createdAt.toISOString().slice(0, 10)}
-                    </span>
-                  </div>
-                ))}
-                <Link href="/moments" className="muted" style={{ fontSize: 13 }}>查看全部动态 →</Link>
+            <section>
+              <div className="section-head">
+                <h2 className="section-title">最新文章</h2>
+                <Link href="/blog" className="section-more">查看全部 →</Link>
               </div>
+              {posts.length === 0 ? (
+                <div className="card" style={{ padding: 40, textAlign: 'center' }}>
+                  <p className="muted">还没有发布文章，去后台写第一篇吧。</p>
+                  <Link href="/admin/posts/new" className="btn btn-primary" style={{ marginTop: 12 }}>写文章</Link>
+                </div>
+              ) : (
+                <div className="stack">
+                  {posts.map((p, i) => <PostCard key={p.id} post={shape(p)} index={i} />)}
+                </div>
+              )}
+              {total > posts.length && (
+                <div style={{ textAlign: 'center', marginTop: 20 }}>
+                  <Link href="/blog" className="btn">查看更多文章</Link>
+                </div>
+              )}
             </section>
-          )}
-        </div>
 
-        <div style={{ display: 'grid', gap: 16, position: 'sticky', top: 80 }}>
-          {hotPosts.length > 0 && (
-            <div className="card" style={{ padding: 18 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12, paddingLeft: 10, borderLeft: '3px solid var(--brand)' }}>
-                🔥 热门文章
-              </h3>
-              <div style={{ display: 'grid', gap: 10 }}>
-                {hotPosts.map((p, i) => (
-                  <Link key={p.id} href={`/blog/${p.slug}`} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13.5 }}>
-                    <span style={{
-                      width: 22, height: 22, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, fontWeight: 700, flexShrink: 0,
-                      background: i < 3 ? 'var(--brand)' : 'var(--surface-2)',
-                      color: i < 3 ? '#fff' : 'var(--text-muted)',
-                    }}>
-                      {i + 1}
-                    </span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
-                  </Link>
-                ))}
+            {moments.length > 0 && (
+              <section>
+                <div className="section-head">
+                  <h2 className="section-title">最近动态</h2>
+                  <Link href="/moments" className="section-more">查看全部 →</Link>
+                </div>
+                <div className="card" style={{ padding: '6px 18px' }}>
+                  {moments.map((m) => (
+                    <div key={m.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
+                      <p style={{ margin: 0, fontSize: 14, whiteSpace: 'pre-wrap' }}>{m.content}</p>
+                      <span className="faint" style={{ fontSize: 12 }}>{formatDate(m.createdAt)}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside className="stack" style={{ position: 'sticky', top: 'calc(var(--header-h) + 20px)' }}>
+            {hotPosts.length > 0 && (
+              <div className="card" style={{ padding: 18 }}>
+                <h3 style={{ fontSize: 15, fontWeight: 600, margin: '0 0 12px', color: 'var(--text-strong)' }}>热门文章</h3>
+                <div className="stack" style={{ gap: 12 }}>
+                  {hotPosts.map((p, i) => (
+                    <Link key={p.id} href={`/blog/${p.slug}`} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13 }}>
+                      <span style={{
+                        width: 22, height: 22, flexShrink: 0, display: 'grid', placeItems: 'center',
+                        borderRadius: 6, fontSize: 11, fontWeight: 600,
+                        background: i < 3 ? 'var(--brand-soft)' : 'var(--surface-2)',
+                        color: i < 3 ? 'var(--brand)' : 'var(--text-muted)',
+                        border: i < 3 ? '1px solid var(--brand-line)' : '1px solid var(--border)',
+                      }}>
+                        {i + 1}
+                      </span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                    </Link>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
-          <BlogSidebar />
+            )}
+            <BlogSidebar />
+          </aside>
         </div>
       </div>
-
-      <style>{`
-        @media(max-width:900px){.home-grid{grid-template-columns:1fr !important;}}
-        .hero-section { background: linear-gradient(135deg, var(--brand-light) 0%, var(--surface) 100%); }
-        .section-title { font-size: 18px; font-weight: 700; padding-left: 10px; border-left: 3px solid var(--brand); }
-      `}</style>
-    </div>
+    </>
   )
 }

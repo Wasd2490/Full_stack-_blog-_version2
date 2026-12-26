@@ -21,7 +21,7 @@ echo ============================================================
 echo.
 
 rem ---------- 1. PostgreSQL ----------
-echo [1/4] Checking PostgreSQL ...
+echo [1/6] Checking PostgreSQL ...
 "%PGDIR%\bin\pg_isready.exe" -h localhost -p 5432 >nul 2>&1
 if errorlevel 1 (
     echo       not running - starting it ...
@@ -37,7 +37,7 @@ if errorlevel 1 (
 )
 
 rem ---------- 2. wait until DB accepts connections ----------
-echo [2/4] Waiting for database ...
+echo [2/6] Waiting for database ...
 set "DBREADY=0"
 for /l %%i in (1,1,20) do (
     "%PGDIR%\bin\pg_isready.exe" -h localhost -p 5432 >nul 2>&1
@@ -55,12 +55,36 @@ if "%DBREADY%"=="0" (
 )
 echo       ready
 
-rem ---------- 3. build if needed ----------
-echo [3/4] Checking build output ...
+rem ---------- 3. dependencies (locked versions) ----------
+echo [3/6] Checking dependencies ...
 cd /d "%APP%"
+if not exist "node_modules\.bin\next.cmd" (
+    echo       node_modules missing - installing from package-lock.json ...
+    echo       (this pins next to the tested version, unlike npx)
+    call npm ci --no-audit --no-fund
+    if errorlevel 1 (
+        echo       [FAIL] npm ci failed. Check network / npm registry.
+        pause
+        exit /b 1
+    )
+) else (
+    echo       dependencies ready
+)
+
+rem ---------- 4. env config ----------
+echo [4/6] Checking .env config ...
+node "scripts\init-env.mjs"
+if errorlevel 1 (
+    echo       [FAIL] Could not initialize .env
+    pause
+    exit /b 1
+)
+
+rem ---------- 5. build if needed ----------
+echo [5/6] Checking build output ...
 if not exist ".next\BUILD_ID" (
     echo       no build found - building now, this takes 2-5 minutes ...
-    call npx next build --webpack
+    call "node_modules\.bin\next.cmd" build --webpack
     if errorlevel 1 (
         echo       [FAIL] Build failed
         pause
@@ -70,9 +94,9 @@ if not exist ".next\BUILD_ID" (
     echo       build exists
 )
 
-rem ---------- 4. start Next.js ----------
-echo [4/4] Starting Next.js on port %PORT% ...
-start "BlogV2-Server" cmd /c "cd /d %APP% && npx next start -p %PORT%"
+rem ---------- 6. start Next.js ----------
+echo [6/6] Starting Next.js on port %PORT% ...
+start "BlogV2-Server" cmd /c "cd /d %APP% && node_modules\.bin\next.cmd start -p %PORT%"
 timeout /t 8 >nul
 
 echo.

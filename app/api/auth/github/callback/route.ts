@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { randomBytes } from 'node:crypto'
 import { prisma } from '@/lib/db'
 import { createSession, hashPassword } from '@/lib/auth'
 
@@ -10,14 +12,27 @@ type GithubUser = {
   name: string | null
 }
 
+const fail = (req: Request, err: string) =>
+  NextResponse.redirect(new URL(`/login?err=${err}`, req.url))
+
 export async function GET(req: Request) {
   const url = new URL(req.url)
   const code = url.searchParams.get('code')
-  if (!code) return NextResponse.redirect(new URL('/login?err=no_code', req.url))
+  const state = url.searchParams.get('state')
+
+  // GitHub 用户点了 Cancel：没有 code，不算错误
+  if (!code) return fail(req, 'no_code')
+
+  // state 校验：防止登录 CSRF
+  const jar = await cookies()
+  const storedState = jar.get('github_oauth_state')?.value
+  if (!state || !storedState || state !== storedState) return fail(req, 'state_mismatch')
+  jar.delete('github_oauth_state')
 
   const clientId = process.env.GITHUB_CLIENT_ID
   const clientSecret = process.env.GITHUB_CLIENT_SECRET
   const callback = process.env.GITHUB_CALLBACK
+  if (!clientId || !clientSecret || !callback) return fail(req, 'not_configured')
 
   try {
     // 1. 换 access_token
@@ -27,32 +42,36 @@ export async function GET(req: Request) {
       body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code, redirect_uri: callback }),
     })
     const tokenJson = (await tokenRes.json()) as { access_token?: string; error?: string }
-    if (!tokenJson.access_token) {
-      return NextResponse.redirect(new URL('/login?err=github_token', req.url))
+    if (!tokenJson.access_token) return fail(req, 'github_token')
+
+    // 2. 拉用户信息（GitHub 隐藏邮箱时取 /user/emails 的主邮箱，仍拿不到就用占位地址）
+    const headers = {
+      Authorization: `Bearer ${tokenJson.access_token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'my-blog-v2',
     }
-
-    // 2. 拉用户信息
-    const userRes = await fetch('https://api.github.com/user', {
-      headers: {
-        Authorization: `Bearer ${tokenJson.access_token}`,
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'my-blog-v2',
-      },
-    })
+    const userRes = await fetch('https://api.github.com/user', { headers })
     const gh = (await userRes.json()) as GithubUser
-    if (!gh?.id) return NextResponse.redirect(new URL('/login?err=github_user', req.url))
+    if (!gh?.id) return fail(req, 'github_user')
 
-    const githubId = String(gh.id)
-    const email = gh.email || `${gh.login}@github.local`
+    let email = gh.email || ''
+    if (!email) {
+      try {
+        const emailsRes = await fetch('https://api.github.com/user/emails', { headers })
+        const emails = (await emailsRes.json()) as Array<{ email: string; primary: boolean; verified: boolean }>
+        email = emails.find((e) => e.primary && e.verified)?.email || emails.find((e) => e.verified)?.email || ''
+      } catch { /* 拿不到就用占位地址，不影响登录 */ }
+    }
+    email = email || `${gh.login}@github.local`
 
     // 3. 先按 githubId 找，再按 email 归并，都没有则创建
-    let user = await prisma.user.findUnique({ where: { githubId } })
+    let user = await prisma.user.findUnique({ where: { githubId: String(gh.id) } })
     if (!user) {
       const byEmail = await prisma.user.findUnique({ where: { email } })
       if (byEmail) {
         user = await prisma.user.update({
           where: { id: byEmail.id },
-          data: { githubId, githubLogin: gh.login, avatar: byEmail.avatar || gh.avatar_url },
+          data: { githubId: String(gh.id), githubLogin: gh.login, avatar: byEmail.avatar || gh.avatar_url },
         })
       } else {
         const total = await prisma.user.count()
@@ -60,9 +79,9 @@ export async function GET(req: Request) {
           data: {
             email,
             nick: gh.name || gh.login,
-            password: hashPassword(Math.random().toString(36).slice(2) + Date.now()),
+            password: hashPassword(randomBytes(24).toString('hex')),
             avatar: gh.avatar_url,
-            githubId,
+            githubId: String(gh.id),
             githubLogin: gh.login,
             role: total === 0 ? 'ADMIN' : 'USER',
           },
@@ -81,6 +100,6 @@ export async function GET(req: Request) {
     return NextResponse.redirect(new URL('/', req.url))
   } catch (e) {
     console.error('[github oauth]', e)
-    return NextResponse.redirect(new URL('/login?err=github_failed', req.url))
+    return fail(req, 'github_failed')
   }
 }

@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
       { protocol: 'http', hostname: '**' },
     ],
   },
+  // 历史头像/图片地址 /uploads/xxx 兼容：转到 API 读取，
+  // 否则生产模式下运行时新增的文件会 404（public 静态文件是构建期扫描的）
+  async rewrites() {
+    return [{ source: '/uploads/:name', destination: '/api/files/:name' }]
+  },
   async headers() {
     return [
       {

@@ -81,6 +81,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        {/* 在首帧前应用主题，避免深浅色切换闪白 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(localStorage.getItem('blog-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}",
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
@@ -91,7 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <VisualEffects />
         <ReadingProgress />
         <SiteHeader siteName={SITE_NAME} />
-        <main style={{ minHeight: 'calc(100vh - 200px)', position: 'relative', zIndex: 1 }}>{children}</main>
+        <main style={{ minHeight: '60vh', position: 'relative', zIndex: 1 }}>{children}</main>
         <SiteFooter siteName={SITE_NAME} desc={SITE_DESC} />
         <MusicPlayer />
       </body>

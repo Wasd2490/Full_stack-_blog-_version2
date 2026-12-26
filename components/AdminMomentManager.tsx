@@ -75,7 +75,7 @@ export function AdminMomentManager({ moments }: { moments: Moment[] }) {
             {media.map((url, i) => (
               <div key={i} style={{ position: 'relative' }}>
                 {/\.(mp4|webm|ogg)$/i.test(url) ? (
-                  <video src={url} style={{ width: '100%', height: 80, objectFit: 'cover', borderRadius: 6 }} />
+                  <video src={url} controls preload="metadata" playsInline style={{ width: '100%', height: 80, objectFit: 'cover', borderRadius: 6 }} />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={url} alt="" style={{ width: '100%', height: 80, objectFit: 'cover', borderRadius: 6 }} />
@@ -102,7 +102,7 @@ export function AdminMomentManager({ moments }: { moments: Moment[] }) {
             发布动态
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>
-            📷 添加图片/视频
+            添加图片/视频
           </button>
           <input
             ref={fileRef}

@@ -18,7 +18,26 @@ export function slugify(input: string, fallback = 'post'): string {
     .replace(/-{2,}/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80)
+    .replace(/-+$/g, '') // 截断后可能留下尾随横线
   return s || `${fallback}-${Date.now().toString(36)}`
+}
+
+/**
+ * 安全解析 URL 里的页码。
+ * `Number('abc')` / `Number('')` 会得到 NaN，NaN 传进 Prisma 的 skip / SQL 的 OFFSET
+ * 会直接抛错导致 500；这里统一收敛为合法正整数。
+ */
+export function parsePage(raw: unknown, max = 100_000): number {
+  const n = Math.floor(Number(raw))
+  if (!Number.isFinite(n) || n < 1) return 1
+  return Math.min(n, max)
+}
+
+/** 站内回跳地址：只接受以单个 / 开头的路径，杜绝 //evil.com 形式的开放重定向 */
+export function safeNextPath(next: unknown, fallback = '/'): string {
+  if (typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return fallback
+  if (/[\r\n\\]/.test(next)) return fallback
+  return next
 }
 
 /** 计算正文字数（中文按字，英文按词） */

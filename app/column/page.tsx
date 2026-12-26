@@ -23,8 +23,8 @@ export default async function ColumnListPage() {
   })
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 18 }}>专栏</h1>
+    <div className="container-site page">
+      <h1 className="page-title">专栏</h1>
 
       {columns.length === 0 ? (
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>

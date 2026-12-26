@@ -40,13 +40,13 @@ export default async function ColumnPage({ params }: { params: Promise<Params> }
   if (!col) notFound()
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
+    <div className="container-site page">
       <nav style={{ fontSize: 13, marginBottom: 10 }} className="muted">
         <Link href="/">首页</Link> / <Link href="/column">专栏</Link>
       </nav>
 
       <div className="card" style={{ padding: 24, marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>{col.title}</h1>
+        <h1 className="page-title">{col.title}</h1>
         <p className="muted" style={{ margin: '0 0 12px' }}>{col.description || '暂无简介'}</p>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <Link href={`/u/${col.owner.id}`} className="muted" style={{ fontSize: 13.5 }}>

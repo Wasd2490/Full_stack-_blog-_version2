@@ -20,6 +20,9 @@ export function MarkdownView({ content }: { content: string }) {
                 alt={alt || ''}
                 loading="lazy"
                 decoding="async"
+                // CSDN 等图床有 Referer 防盗链：带本站 Referer 会返回 403，
+                // 不带 Referer 才能正常加载（已实测 i-blog.csdnimg.cn）
+                referrerPolicy="no-referrer"
                 className="rounded-lg shadow-sm my-4 max-w-full h-auto"
                 {...rest}
               />

@@ -174,7 +174,7 @@ export function PostEditor({
               </label>
 
               <label style={{ display: 'grid', gap: 4, fontSize: 13 }}>
-                <span className="muted">🏷️ 标签（逗号分隔，可从已有标签选）</span>
+                <span className="muted">标签（逗号分隔，可从已有标签选）</span>
                 <input
                   className="input"
                   value={tagText}
@@ -227,6 +227,22 @@ export function PostEditor({
               <Markdown
                 remarkPlugins={[remarkGfm]}
                 rehypePlugins={[rehypeHeadingIds, [rehypeHighlight, { detect: false, ignoreMissing: true }]]}
+                components={{
+                  img({ src, alt, ...rest }) {
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={typeof src === 'string' ? src : ''}
+                        alt={alt || ''}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="rounded-lg shadow-sm my-4 max-w-full h-auto"
+                        {...rest}
+                      />
+                    )
+                  },
+                }}
               >
                 {form.content || '_还没有内容_'}
               </Markdown>

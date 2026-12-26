@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/db'
 import { PostCard } from '@/components/PostCard'
 import { Pager } from '@/components/Pager'
-import { siteUrl } from '@/lib/utils'
+import { siteUrl, parsePage } from '@/lib/utils'
 
 export const revalidate = 60
 const PAGE_SIZE = 10
@@ -36,7 +36,7 @@ export default async function TagPage({
 }) {
   const { slug } = await params
   const sp = await searchParams
-  const page = Math.max(1, Number(sp.page || 1))
+  const page = parsePage(sp.page)
 
   const tag = await prisma.tag.findUnique({ where: { slug } })
   if (!tag) notFound()
@@ -61,11 +61,11 @@ export default async function TagPage({
   ])
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
+    <div className="container-site page">
       <nav style={{ fontSize: 13, marginBottom: 10 }} className="muted">
         <Link href="/">首页</Link> / <span>#{tag.name}</span>
       </nav>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 18 }}>
+      <h1 className="page-title">
         #{tag.name} · {total} 篇
       </h1>
 

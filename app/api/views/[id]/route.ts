@@ -5,7 +5,7 @@ import { prisma } from '@/lib/db'
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const postId = Number(id)
-  if (!Number.isFinite(postId)) return NextResponse.json({ ok: false }, { status: 400 })
+  if (!Number.isInteger(postId) || postId < 1) return NextResponse.json({ ok: false }, { status: 400 })
 
   const res = await prisma.post.updateMany({
     where: { id: postId, status: 'PUBLISHED' },

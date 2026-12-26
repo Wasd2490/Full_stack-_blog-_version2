@@ -87,5 +87,7 @@ export async function POST(req: Request) {
   await mkdir(dir, { recursive: true })
   await writeFile(path.join(dir, name), bytes)
 
-  return NextResponse.json({ ok: true, url: `/uploads/${name}` })
+  // 返回 API 路径而不是 /uploads/xxx：生产模式下 next start 不会 serve
+  // 运行时新增的 public 文件，直接返回静态路径会 404。
+  return NextResponse.json({ ok: true, url: `/api/files/${name}` })
 }

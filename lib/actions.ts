@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { prisma, commentNeedsReview, getSetting, SETTINGS } from './db'
+import { prisma, commentNeedsReview, setSetting, SETTINGS } from './db'
 import { getSessionUser } from './auth'
 
 export type ActionResult<T = unknown> =
@@ -128,14 +128,19 @@ export async function deleteCommentAction(commentId: number): Promise<ActionResu
 
   const c = await prisma.comment.findUnique({
     where: { id: commentId },
-    select: { id: true, authorId: true, postId: true, post: { select: { slug: true } } },
+    select: {
+      id: true, authorId: true, postId: true, status: true, deletedAt: true,
+      post: { select: { slug: true } },
+    },
   })
   if (!c) return { ok: false, msg: '评论不存在' }
   if (c.authorId !== user.id && user.role !== 'ADMIN') return { ok: false, msg: '没有权限' }
+  // 已删除的不能重复删；未通过审核的评论从未计入 commentCount，不能递减（否则计数会变负）
+  if (c.deletedAt) return { ok: true }
 
   await prisma.$transaction(async (tx) => {
     await tx.comment.update({ where: { id: commentId }, data: { deletedAt: new Date() } })
-    if (c.postId) {
+    if (c.postId && c.status === 'APPROVED') {
       await tx.post.update({
         where: { id: c.postId },
         data: { commentCount: { decrement: 1 } },
@@ -173,7 +178,11 @@ export async function toggleFollowAction(targetId: number): Promise<ActionResult
 export async function updateSettingAction(key: string, value: string): Promise<ActionResult> {
   const user = await getSessionUser()
   if (!user || user.role !== 'ADMIN') return { ok: false, msg: '没有权限' }
-  await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } })
+  // 只允许白名单内的配置键，并让写操作同步刷新进程内缓存（否则开关最长 30s 不生效）
+  if (!Object.values(SETTINGS).includes(key as (typeof SETTINGS)[keyof typeof SETTINGS])) {
+    return { ok: false, msg: '未知配置项' }
+  }
+  await setSetting(key, value)
   revalidatePath('/admin/settings')
   revalidatePath('/', 'layout')
   return { ok: true }

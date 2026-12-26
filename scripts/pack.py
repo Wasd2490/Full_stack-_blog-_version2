@@ -93,8 +93,11 @@ def main() -> int:
     for dirpath, dirnames, filenames in os.walk(root):
         cur = Path(dirpath)
         # 就地剪枝，避免走进大目录
+        # .next* 同时覆盖正式构建目录与验证期临时目录（.next-verify*）
         dirnames[:] = [d for d in dirnames
-                       if d not in skip_dirs and not d.startswith('.git')]
+                       if d not in skip_dirs
+                       and not d.startswith('.git')
+                       and not d.startswith('.next')]
         for name in filenames:
             f = cur / name
             if f == zip_path:

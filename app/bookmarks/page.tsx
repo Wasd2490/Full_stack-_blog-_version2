@@ -28,8 +28,8 @@ export default async function BookmarksPage() {
   })
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 18 }}>我的收藏 · {items.length}</h1>
+    <div className="container-site page">
+      <h1 className="page-title">我的收藏 · {items.length}</h1>
 
       {items.length === 0 ? (
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>

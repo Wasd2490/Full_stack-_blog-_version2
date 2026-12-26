@@ -1,6 +1,6 @@
 {
   "name": "my-blog-v2",
-  "version": "2.5.3",
+  "version": "2.6.5",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",

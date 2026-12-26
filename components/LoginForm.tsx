@@ -3,13 +3,23 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-export function LoginForm({ next }: { next: string }) {
+/** GitHub OAuth 各失败码对应的用户可读提示 */
+const OAUTH_ERRORS: Record<string, string> = {
+  not_configured: 'GitHub 登录尚未配置：请在 .env 中填写 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / GITHUB_CALLBACK 后重启服务。目前可先用邮箱登录。',
+  no_code: '已取消 GitHub 授权，可重试或使用邮箱登录。',
+  state_mismatch: '登录请求已过期或校验失败，请重新点击「使用 GitHub 登录」。',
+  github_token: '获取 GitHub 授权令牌失败，请稍后重试。',
+  github_user: '读取 GitHub 用户信息失败，请稍后重试。',
+  github_failed: 'GitHub 登录失败，请稍后重试或使用邮箱登录。',
+}
+
+export function LoginForm({ next, err = '' }: { next: string; err?: string }) {
   const router = useRouter()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [nick, setNick] = useState('')
   const [pwd, setPwd] = useState('')
-  const [msg, setMsg] = useState('')
+  const [msg, setMsg] = useState(OAUTH_ERRORS[err] || '')
   const [loading, setLoading] = useState(false)
 
   async function submit(e: React.FormEvent) {
@@ -40,10 +50,12 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <div className="card" style={{ padding: 24 }}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-        <button className={`btn ${mode === 'login' ? 'btn-primary' : ''}`} onClick={() => setMode('login')} style={{ flex: 1 }}>
+        <button type="button" className={`btn ${mode === 'login' ? 'btn-primary' : ''}`}
+                onClick={() => { setMode('login'); setMsg('') }} style={{ flex: 1 }}>
           登录
         </button>
-        <button className={`btn ${mode === 'register' ? 'btn-primary' : ''}`} onClick={() => setMode('register')} style={{ flex: 1 }}>
+        <button type="button" className={`btn ${mode === 'register' ? 'btn-primary' : ''}`}
+                onClick={() => { setMode('register'); setMsg('') }} style={{ flex: 1 }}>
           注册
         </button>
       </div>
@@ -55,6 +67,7 @@ export function LoginForm({ next }: { next: string }) {
             placeholder="昵称"
             value={nick}
             onChange={(e) => setNick(e.target.value)}
+            autoComplete="nickname"
             required
           />
         )}
@@ -64,6 +77,7 @@ export function LoginForm({ next }: { next: string }) {
           placeholder="邮箱"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
           required
         />
         <input
@@ -72,6 +86,7 @@ export function LoginForm({ next }: { next: string }) {
           placeholder="密码"
           value={pwd}
           onChange={(e) => setPwd(e.target.value)}
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           required
           minLength={6}
         />
@@ -81,7 +96,9 @@ export function LoginForm({ next }: { next: string }) {
       </form>
 
       {msg && (
-        <p style={{ color: '#dc2626', fontSize: 13.5, marginTop: 12, textAlign: 'center' }}>{msg}</p>
+        <p role="alert" style={{ color: 'var(--danger)', fontSize: 13.5, marginTop: 12, textAlign: 'center' }}>
+          {msg}
+        </p>
       )}
 
       <div style={{ marginTop: 18, textAlign: 'center' }}>

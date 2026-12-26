@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db'
 import { AdminPostList } from '@/components/AdminPostList'
+import { parsePage } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,12 +10,16 @@ export default async function AdminPostsPage({
   searchParams: Promise<{ status?: string; category?: string; q?: string; page?: string }>
 }) {
   const sp = await searchParams
-  const page = Math.max(1, Number(sp.page || 1))
+  const page = parsePage(sp.page)
   const PAGE_SIZE = 20
 
   const where: any = {}
-  if (sp.status && sp.status !== 'ALL') where.status = sp.status
-  if (sp.category) where.categoryId = Number(sp.category)
+  // status 直接透传给 Prisma 时，任意非法值（?status=FOO）都会让枚举校验抛错 → 500
+  const allowedStatus = ['DRAFT', 'PUBLISHED', 'ARCHIVED']
+  const status = sp.status && allowedStatus.includes(sp.status) ? sp.status : 'ALL'
+  if (status !== 'ALL') where.status = status
+  const categoryId = Number(sp.category)
+  if (sp.category && Number.isInteger(categoryId) && categoryId > 0) where.categoryId = categoryId
   if (sp.q?.trim()) {
     where.OR = [
       { title: { contains: sp.q.trim(), mode: 'insensitive' } },
@@ -52,7 +57,7 @@ export default async function AdminPostsPage({
       page={page}
       pageSize={PAGE_SIZE}
       categories={categories}
-      filters={{ status: sp.status ?? 'ALL', category: sp.category ?? '', q: sp.q ?? '' }}
+      filters={{ status, category: sp.category ?? '', q: sp.q ?? '' }}
     />
   )
 }

@@ -36,8 +36,8 @@ export default async function ArchivePage() {
   }
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 6 }}>归档</h1>
+    <div className="container-site page">
+      <h1 className="page-title">归档</h1>
       <p className="muted" style={{ marginBottom: 20 }}>
         共 {posts.length} 篇文章，按发布时间倒序排列
       </p>

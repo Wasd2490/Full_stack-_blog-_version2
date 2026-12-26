@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { prisma } from '@/lib/db'
 import { searchPosts } from '@/lib/search'
 import { Pager } from '@/components/Pager'
-import { formatDate, siteUrl } from '@/lib/utils'
+import { formatDate, siteUrl, parsePage } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: '搜索',
@@ -20,7 +20,7 @@ export default async function SearchPage({
 }) {
   const sp = await searchParams
   const q = (sp.q ?? '').trim()
-  const page = Math.max(1, Number(sp.page || 1))
+  const page = parsePage(sp.page)
 
   const [categories, tags] = await Promise.all([
     prisma.category.findMany({ select: { name: true, slug: true }, orderBy: { name: 'asc' } }),
@@ -39,10 +39,10 @@ export default async function SearchPage({
   }
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
-      <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 14 }}>站内搜索</h1>
+    <div className="container-site page">
+      <h1 className="page-title">站内搜索</h1>
 
-      <form action="/search" method="get" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+      <form action="/search" method="get" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <input
           className="input"
           name="q"
@@ -105,7 +105,7 @@ export default async function SearchPage({
         </div>
       )}
 
-      <div style={{ display: 'grid', gap: 12 }}>
+      <div className="stack">
         {results.map((r) => (
           <article key={r.id} className="card" style={{ padding: 16 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, marginBottom: 4 }}>

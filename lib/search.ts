@@ -127,7 +127,7 @@ export async function searchPosts(opts: {
     categorySlug: r.categorySlug,
     rank: Number(r.rank ?? 0),
     highlight: r.headline && r.headline.includes('<mark>')
-      ? r.headline
+      ? sanitizeHeadline(r.headline)
       : snippetAround(r.content, keyword),
   }))
 
@@ -151,19 +151,47 @@ function snippetAround(content: string, keyword: string, radius = 80): string {
   return highlightHtml(cut, keyword)
 }
 
+/**
+ * ts_headline 返回的是文章正文原片断，可能含任意 HTML/脚本。
+ * 搜索页用 dangerouslySetInnerHTML 输出，因此必须先整体转义，
+ * 再只把 ts_headline 自己插入的 <mark> 标记还原回来。
+ */
+function sanitizeHeadline(headline: string): string {
+  const plain = headline.replace(/<mark>/g, '\u0001').replace(/<\/mark>/g, '\u0002')
+  return escapeHtml(cleanSnippet(plain))
+    .replace(/\u0001/g, '<mark class="hl">')
+    .replace(/\u0002/g, '</mark>')
+}
+
+/** 去掉正文片断里的 Markdown 标记，避免搜索摘要出现一堆 ** 和 # */
+function cleanSnippet(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/[#>*_~|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
-/** 在已转义的文本上包裹 <mark>，中文查询也能高亮 */
+/**
+ * 在已转义的文本上包裹 <mark>，中文查询也能高亮。
+ * 用一次联合正则替换，避免多关键词时第二次替换命中刚插入的标签属性而破坏 HTML。
+ */
 export function highlightHtml(text: string, keyword: string): string {
-  const terms = keyword.split(/\s+/).map((t) => t.trim()).filter(Boolean)
-  let out = escapeHtml(text)
-  for (const term of terms) {
-    const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')
-    out = out.replace(re, (m) => `<mark class="hl">${m}</mark>`)
-  }
-  return out
+  const terms = [...new Set(keyword.split(/\s+/).map((t) => t.trim()).filter(Boolean))]
+    .map((t) => escapeHtml(t))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+  const out = escapeHtml(text)
+  if (!terms.length) return out
+  const pattern = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return out.replace(new RegExp(`(?:${pattern})`, 'gi'), (m) => `<mark class="hl">${m}</mark>`)
 }
 
 /**

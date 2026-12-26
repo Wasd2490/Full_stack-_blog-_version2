@@ -16,7 +16,7 @@ set "PORT=%~1"
 if "%PORT%"=="" set "PORT=3005"
 
 echo.
-echo [1/2] Checking PostgreSQL ...
+echo [1/4] Checking PostgreSQL ...
 "%PGDIR%\bin\pg_isready.exe" -h localhost -p 5432 >nul 2>&1
 if errorlevel 1 (
     echo       starting PostgreSQL ...
@@ -26,9 +26,30 @@ if errorlevel 1 (
     echo       already running
 )
 
-echo [2/2] Starting dev server on port %PORT% ...
+echo [2/4] Checking dependencies ...
 cd /d "%APP%"
-start "BlogV2-Dev" cmd /c "cd /d %APP% && npx next dev -p %PORT%"
+if not exist "node_modules\.bin\next.cmd" (
+    echo       node_modules missing - installing from package-lock.json ...
+    call npm ci --no-audit --no-fund
+    if errorlevel 1 (
+        echo       [FAIL] npm ci failed. Check network / npm registry.
+        pause
+        exit /b 1
+    )
+) else (
+    echo       dependencies ready
+)
+
+echo [3/4] Checking .env config ...
+node "scripts\init-env.mjs"
+if errorlevel 1 (
+    echo       [FAIL] Could not initialize .env
+    pause
+    exit /b 1
+)
+
+echo [4/4] Starting dev server on port %PORT% ...
+start "BlogV2-Dev" cmd /c "cd /d %APP% && node_modules\.bin\next.cmd dev -p %PORT%"
 timeout /t 10 >nul
 start http://localhost:%PORT%
 

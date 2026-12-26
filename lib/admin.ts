@@ -83,14 +83,16 @@ export async function savePostAction(input: PostInput): Promise<ActionResult<{ i
 
   let postId: number
   let finalSlug = slug
+  let previousSlug: string | null = null
 
   if (input.id) {
     // 更新：先存版本快照
     const old = await prisma.post.findUnique({
       where: { id: input.id },
-      select: { title: true, content: true, excerpt: true, publishedAt: true },
+      select: { title: true, content: true, excerpt: true, publishedAt: true, slug: true },
     })
     if (old) {
+      previousSlug = old.slug
       await prisma.postVersion.create({
         data: {
           postId: input.id,
@@ -117,7 +119,9 @@ export async function savePostAction(input: PostInput): Promise<ActionResult<{ i
       where: { id: input.id },
       data: {
         ...data,
-        publishedAt: isPublished ? (old?.publishedAt ?? new Date()) : null,
+        // 已发布的文章改回草稿时保留首发时间，重新发布不会把日期刷新成今天，
+        // 归档时间线、上下篇与热门排序才不会错乱。
+        publishedAt: isPublished ? (old?.publishedAt ?? new Date()) : (old?.publishedAt ?? null),
       },
       select: { id: true, slug: true },
     })
@@ -146,6 +150,8 @@ export async function savePostAction(input: PostInput): Promise<ActionResult<{ i
   }
 
   revalidatePath('/admin/posts')
+  // 改过 slug 时旧地址的 ISR 缓存也要失效，避免旧 URL 继续返回旧内容
+  if (previousSlug && previousSlug !== finalSlug) revalidatePath(`/blog/${previousSlug}`)
   revalidatePath(`/blog/${finalSlug}`)
   revalidatePath('/blog')
   revalidatePath('/')

@@ -17,9 +17,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   await requireAdminPage('/admin')
 
   return (
-    <div className="container-site" style={{ paddingTop: 20, paddingBottom: 40 }}>
+    <div className="container-site page">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-        <h1 style={{ fontSize: 19, fontWeight: 700 }}>管理后台</h1>
+        <h1 className="page-title" style={{ fontSize: 18, marginBottom: 0 }}>管理后台</h1>
         <Link href="/" className="btn">
           返回前台
         </Link>

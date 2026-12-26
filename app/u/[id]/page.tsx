@@ -7,7 +7,7 @@ import { PostCard } from '@/components/PostCard'
 import { FollowButton } from '@/components/FollowButton'
 import { SubmitColumnButton } from '@/components/SubmitColumnButton'
 import { CreateColumnButton } from '@/components/CreateColumnButton'
-import { formatDate, siteUrl, DEFAULT_AVATAR } from '@/lib/utils'
+import { formatDate, siteUrl, DEFAULT_AVATAR, parsePage } from '@/lib/utils'
 
 export const revalidate = 120
 
@@ -38,7 +38,7 @@ export default async function UserPage({
   const userId = Number(id)
   if (!Number.isFinite(userId)) notFound()
 
-  const page = Math.max(1, Number(sp.page || 1))
+  const page = parsePage(sp.page)
   const viewer = await getSessionUser()
 
   const [user, totalPosts, posts, moments, followers, following, columns] = await Promise.all([
@@ -84,7 +84,7 @@ export default async function UserPage({
     : false
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40 }}>
+    <div className="container-site page">
       <div className="card" style={{ padding: 24, marginBottom: 20, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -93,7 +93,7 @@ export default async function UserPage({
           style={{ width: 68, height: 68, borderRadius: '50%', objectFit: 'cover', background: 'var(--surface-2)' }}
         />
         <div style={{ flex: 1, minWidth: 200 }}>
-          <h1 style={{ fontSize: 21, fontWeight: 700, margin: 0 }}>
+          <h1 className="page-title" style={{ margin: 0 }}>
             {user.nick}
             {user.role === 'ADMIN' && <span className="badge" style={{ marginLeft: 8 }}>博主</span>}
           </h1>

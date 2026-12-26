@@ -17,7 +17,7 @@ export default async function SettingsPage() {
   if (!fullUser) redirect('/login')
 
   return (
-    <div className="container-site" style={{ paddingTop: 24, paddingBottom: 40, display: 'flex', justifyContent: 'center' }}>
+    <div className="container-site page" style={{ display: 'flex', justifyContent: 'center' }}>
       <UserSettingsForm user={fullUser} />
     </div>
   )
